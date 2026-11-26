@@ -290,6 +290,27 @@ td.mono{font-family:var(--mono);font-size:14px;white-space:nowrap}
 .tres pre{font:14px/1.5 var(--mono);background:var(--soft);border-radius:8px;padding:8px 10px;margin:6px 0 10px;white-space:pre-wrap}
 .tres .lab{font-size:13px;color:var(--muted);font-weight:650}
 @media (max-width:560px){ .editor{font-size:16px} .lineinp{width:34ch} .piece{font-size:16px;padding:7px 12px} }
+/* capstone build cards + XP */
+.stat.xpstat{border-color:#f3d9a4;background:var(--amber-soft)} .stat.xpstat b{color:#7a4b00}
+.topstat{display:flex;align-items:center;gap:10px;justify-content:flex-end;min-width:0}
+.xp{display:inline-flex;align-items:center;gap:4px;font:700 14px var(--sans);color:#7a4b00;background:var(--amber-soft);border:1px solid #f3d9a4;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.steptitle{font-size:15px;color:var(--muted);margin:-2px 0 10px}
+.brieflead{font-size:18px;margin:0 0 16px}
+.plan{margin:0 0 12px;padding-left:24px}
+.plan li{margin:7px 0}
+.plan li.done{color:var(--green-ink)}
+.plan li.done::after{content:"  ✓";font-weight:700}
+details.sofar{border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin:0 0 16px;background:#fff}
+details.sofar summary{cursor:pointer;font-size:14px;font-weight:650;color:var(--muted)}
+details.sofar .code{margin:10px 0 4px}
+.helpbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:18px}
+.helplab{font-size:14px;color:var(--muted);font-weight:650;margin-right:2px}
+.helpbtn{background:#fff;border:2px solid var(--line);border-radius:99px;padding:6px 14px;font-weight:650;font-size:14px;cursor:pointer}
+.helpbtn span{color:#7a4b00;font-weight:700;margin-left:6px}
+.helpbtn:hover{border-color:var(--amber)}
+.helpnote{margin-top:12px;border-radius:12px;padding:12px 14px;background:var(--amber-soft);border:1px solid #f3d9a4;font-size:15px;animation:rise .25s ease}
+.helpnote b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#7a4b00;margin-bottom:2px}
+@media (max-width:560px){ .topstat{gap:6px} .xp{font-size:13px;padding:2px 8px} }
 </style>
 </head>
 <body>
@@ -328,6 +349,7 @@ const ICON = {
   cipher: '<svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="16" r="5.5"/><path d="M15.5 16H28M23.5 16v5M28 16v4"/></svg>',
   index: '<svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="8" width="8" height="11" rx="2"/><rect x="12" y="8" width="8" height="11" rx="2"/><rect x="21" y="8" width="8" height="11" rx="2"/><circle cx="7" cy="25" r="2" fill="currentColor" stroke="none"/></svg>',
   change: '<svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 8h15M5 15h15M5 22h9"/><path d="M24 18v9M19.5 22.5h9"/></svg>',
+  bolt: '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M13.5 2 4 13.5h6.5L9.5 22 20 9.5h-6.6z"/></svg>',
   flag: '<svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 28V4"/><path d="M8 5h16l-3.5 5.5L24 16H8"/></svg>',
 };
 
@@ -347,9 +369,9 @@ function hl(src) {
   return out + esc(src.slice(last));
 }
 const cd = s => `<code>${hl(s)}</code>`;
-function codeBlock(lines, { id = 'L', q = -1 } = {}) {
+function codeBlock(lines, { id = 'L', q = -1, start = 1 } = {}) {
   return `<div class="code">${lines.map((t, i) =>
-    `<div class="ln${i === q ? ' q' : ''}" id="${id}${i}"><span class="g">${i + 1}</span><span class="tx">${hl(t) || ' '}</span></div>`).join('')}</div>`;
+    `<div class="ln${i === q ? ' q' : ''}" id="${id}${i}"><span class="g">${i + start}</span><span class="tx">${hl(t) || ' '}</span></div>`).join('')}</div>`;
 }
 function cmp(a, op, b) {
   switch (op) {
@@ -890,6 +912,91 @@ const LESSONS = [
    CAPSTONE (Week 3)
    tests: inputs are fed to input() one by one; `include` must appear in the output, `exclude` must not.
    ===================================================================== */
+/* The finished Agent Roster program. Every build card below is a slice of it, in order:
+   `from` is the index of the first line the card shows, so line numbers match the final program. */
+const ROSTER = [
+  'team = []', '',
+  'name = input("Agent name: ")', 'while name != "done":',
+  '    already = False', '    for agent in team:', '        if agent == name:', '            already = True',
+  '    if already:', '        print("Already on the team:", name)', '    else:', '        team.append(name)',
+  '    name = input("Agent name: ")', '',
+  'print("Team size:", len(team))',
+  'if len(team) == 0:', '    print("No agents recruited.")', 'else:', '    print("Team leader:", team[len(team) - 1])',
+  '    for agent in team:', '        codename = ""', '        for letter in agent:', '            number = ord(letter) + 3',
+  '            if number > 122:', '                number -= 26', '            codename += chr(number)', '        print("Codename for", agent + ":", codename)'];
+const ROSTER_PITCH = 'You\'re building the recruiting terminal for a spy agency. It signs agents up, skips anyone who\'s already on the team, names a leader, and gives every agent a secret codename.';
+const ROSTER_PLAN = [
+  'Make an empty list to hold the team.',
+  'Ask for a name, and keep looping until it\'s <code>done</code>.',
+  'Inside the loop: check whether the name is already on the team.',
+  'Inside the loop: warn about repeats, add new agents.',
+  'Inside the loop: ask again, so the loop can end.',
+  'After the loop: report the team size and the leader.',
+  'Give every agent a codename.'];
+const opt = s => `<span class="mono" style="white-space:pre">${hl(s)}</span>`;
+const ROSTER_CARDS = [
+  { step: 1, from: 0, type: 'choice', prompt: 'Your program needs somewhere to keep every agent it recruits. Which line makes that place?',
+    options: [
+      { id: 'a', html: opt('team = []') },
+      { id: 'b', html: opt('team = ""'), why: 'That\'s an empty <b>string</b>. A string holds one piece of text, but you need to collect lots of names.' },
+      { id: 'c', html: opt('team = 0'), why: 'That\'s a number. It could count agents, but it can\'t remember their names.' },
+      { id: 'd', html: opt('team = ["done"]'), why: 'Close, but this list already has "done" in it, so "done" would be on the team before anyone joins.' }],
+    answer: 'a', clue: 'Which kind of value can hold many things, in order?', hint: 'Lists use square brackets. An empty one has nothing between them.',
+    explain: '<code>[]</code> is an empty list. Later you\'ll <code>append</code> each new agent to it.' },
+  { step: 2, from: 2, type: 'drag', prompt: 'Ask for the first name. Then loop for as long as the name is <b>not</b> <code>done</code>.',
+    lines: ['name = [[0]]("Agent name: ")', '[[1]] name [[2]] "done":'],
+    blanks: [['input'], ['while'], ['!=']], bank: ['input', 'print', 'while', 'if', 'for', '!=', '=='],
+    clue: 'You don\'t know how many agents there will be. Which loop keeps going until something changes?',
+    hint: 'Ask with <code>input()</code>. Then <code>while</code> keeps looping as long as the name is <b>not equal</b> to "done".',
+    explain: 'Asking once <b>before</b> the loop gives <code>name</code> a value for the very first check.' },
+  { step: 3, from: 3, type: 'drag', prompt: 'Inside the loop, find out whether this name is already on the team. Start by assuming it isn\'t.',
+    lines: ['while name != "done":', '    already = [[0]]', '    for agent [[1]] team:', '        if agent [[2]] name:', '            already = [[3]]'],
+    blanks: [['False'], ['in'], ['=='], ['True']], bank: ['False', 'True', 'in', '==', '=', '""'],
+    clue: '<code>already</code> is a yes-or-no answer. What should it be before you\'ve looked at anyone?',
+    hint: 'Start with <code>already = False</code>. Loop over every <code>agent in team</code>, and if one <b>equals</b> the new name, flip it to <code>True</code>.',
+    explain: 'This pattern is called a flag: it starts False and only flips to True if the loop finds a match.' },
+  { step: 4, from: 8, type: 'lines', prompt: 'If the name is taken, warn them. Otherwise, add the new agent to the team. Type the missing line.',
+    lines: ['    if already:', '        print("Already on the team:", name)', '    else:', { indent: 8, answers: ['team.append(name)', 'team = team + [name]'], hint: 'team...' }],
+    clue: 'Which list method adds an item to the end?', hint: '<code>team.append(...)</code>, with the new agent\'s name inside the brackets.',
+    explain: '<code>append</code> adds the name to the end of the list, so the next time round the loop can find it.' },
+  { step: 5, from: 3, type: 'choice', prompt: 'One line is missing at the bottom of the loop, and without it the loop never ends. Which one goes on line 13?',
+    code: [...ROSTER.slice(3, 12), ''], qLine: 9,
+    options: [
+      { id: 'a', html: opt('    name = input("Agent name: ")') },
+      { id: 'b', html: opt('name = input("Agent name: ")'), why: 'It isn\'t indented, so it isn\'t inside the loop. The loop would keep checking the same first name forever.' },
+      { id: 'c', html: opt('    input("Agent name: ")'), why: 'This asks the question but throws the answer away. <code>name</code> never changes, so the loop never ends.' },
+      { id: 'd', html: opt('    name = "done"'), why: 'That would stop the loop after the very first agent, without asking for anyone else.' }],
+    answer: 'a', clue: 'What has to change for <code>while name != "done"</code> to ever become False?',
+    hint: 'Ask again and <b>store</b> the answer in <code>name</code>, indented so it\'s inside the loop.',
+    explain: 'Asking again at the bottom of the loop is what lets the user eventually type done.' },
+  { step: 6, from: 14, type: 'choice', prompt: 'The loop has finished. Which line prints <code>Team size: 3</code> when there are three agents?',
+    options: [
+      { id: 'a', html: opt('print("Team size:", len(team))') },
+      { id: 'b', html: opt('print("Team size:", team)'), why: 'That prints the whole list, like <code>Team size: [\'ana\', \'max\', \'zed\']</code>.' },
+      { id: 'c', html: opt('print("Team size: len(team)")'), why: 'Everything inside the quotes is printed exactly as it is, so it literally says "len(team)".' },
+      { id: 'd', html: opt('print("Team size:", len(name))'), why: '<code>name</code> is the last thing typed, which is always "done". This would always say 4.' }],
+    answer: 'a', clue: 'Which function counts the items in a list?', hint: 'Put <code>len(team)</code> outside the quotes, after a comma.',
+    explain: '<code>len(team)</code> counts the agents. The comma lets <code>print</code> show the text and the number side by side.' },
+  { step: 6, from: 15, type: 'drag', prompt: 'If nobody joined, say so. Otherwise, the last agent recruited is the leader.',
+    lines: ['if [[0]](team) == 0:', '    print("No agents recruited.")', '[[1]]:', '    print("Team leader:", team[len(team) [[2]] 1])'],
+    blanks: [['len'], ['else'], ['-']], bank: ['len', 'ord', 'else', 'elif', '-', '+'],
+    clue: 'Where does the last item of a list live?', hint: 'An empty team has <code>len(team) == 0</code>. The last index is always <code>len(team) - 1</code>.',
+    explain: 'Checking for an empty team first matters: an empty list has no last item, so <code>team[len(team) - 1]</code> would crash.' },
+  { step: 7, from: 19, type: 'drag', prompt: 'Now the codenames. For every agent, start an empty codename and turn each letter into its number.',
+    lines: ['    for agent in team:', '        codename = [[0]]', '        for letter [[1]] agent:', '            number = [[2]](letter) + 3'],
+    blanks: [['""'], ['in'], ['ord']], bank: ['""', '[]', 'in', 'ord', 'chr'],
+    clue: 'The codename is text you build up one letter at a time. What does it start as?',
+    hint: 'Start with an empty string <code>""</code>. <code>ord()</code> turns a letter into its number.',
+    explain: 'Two loops: the outer one visits each agent, the inner one visits each letter of that agent\'s name.' },
+  { step: 7, from: 23, type: 'lines', prompt: 'Finish the codename: wrap numbers past <code>z</code> back round, then add the letter to the codename.',
+    prefix: ROSTER.slice(0, 23),
+    lines: ['            if number > 122:', { indent: 16, answers: ['number -= 26', 'number = number - 26'], hint: 'number ...' },
+      { indent: 12, answers: ['codename += chr(number)', 'codename = codename + chr(number)'], hint: 'codename ...' }, '        print("Codename for", agent + ":", codename)'],
+    tests: [['zed', 'done'], ['ana', 'max', 'ana', 'done']],
+    clue: '<code>z</code> is 122, and there are 26 letters. How far do you jump back?',
+    hint: 'Take away 26. Then <code>chr()</code> the number back into a letter and add it to <code>codename</code> with <code>+=</code>.',
+    explain: 'z + 3 is 125. Minus 26 is 99, which is c. That\'s how zed becomes chg.' },
+];
 const CAPSTONES = [
   { id: 'cap3', title: 'Agent Roster',
     brief: `<p>You're building the recruiting terminal for a spy agency. It signs agents up, then gives each one a secret codename.</p>
@@ -916,11 +1023,7 @@ const CAPSTONES = [
       'The last item is at index <code>len(team) - 1</code>.',
       'For the codename, start with <code>codename = ""</code> and use the same <code>ord</code> / <code>chr</code> shift from Secret Codes. Anything over 122 needs <code>- 26</code>.',
       '<code>print("Codename for", agent + ":", codename)</code> puts the colon right after the name.'],
-    solution: ['team = []', '', 'name = input("Agent name: ")', 'while name != "done":', '    already = False', '    for agent in team:', '        if agent == name:', '            already = True',
-      '    if already:', '        print("Already on the team:", name)', '    else:', '        team.append(name)', '    name = input("Agent name: ")', '',
-      'print("Team size:", len(team))', 'if len(team) == 0:', '    print("No agents recruited.")', 'else:', '    print("Team leader:", team[len(team) - 1])',
-      '    for agent in team:', '        codename = ""', '        for letter in agent:', '            number = ord(letter) + 3', '            if number > 122:', '                number -= 26',
-      '            codename += chr(number)', '        print("Codename for", agent + ":", codename)'] },
+    solution: ROSTER, pitch: ROSTER_PITCH, plan: ROSTER_PLAN, cards: ROSTER_CARDS },
 ];
 function openLesson(id) { const l = LESSONS.find(x => x.id === id); l.open ? l.open() : introLesson(id); }
 
@@ -939,6 +1042,15 @@ const tutorOn = () => !!save.settings.tutor;
 // Missed questions come back later. With shuffle off they go to the very end, so card numbers stay in step between laptops.
 const retryIndex = (i, len) => save.settings.shuffle ? Math.min(i + 3, len) : len;
 let NAV = {};
+
+/* ---------- XP: earned by answering, spent on clues, hints and answers ---------- */
+const XP = { lessonFirst: 10, lessonRetry: 5, cardFirst: 15, cardRetry: 5, project: 50, cost: { clue: 5, hint: 10, solution: 20 } };
+// new players start with 20; lessons finished before XP existed count +50 each, once
+if (save.xp == null) save.xp = 20 + LESSONS.filter(l => save.done[l.id] && l.kind !== 'capstone').length * 50;
+const xpPill = () => `<span class="xp" title="XP: earn it by answering, spend it on clues and hints">${ICON.bolt}<span class="xpv">${save.xp}</span> XP</span>`;
+function addXP(n) { save.xp += n; persist(); $$('.xpv').forEach(e => { e.textContent = save.xp; }); }
+// tutor mode makes help free; otherwise XP never goes below 0
+function spendXP(n) { if (tutorOn()) return true; if (save.xp < n) return false; addXP(-n); return true; }
 let _pt; const persistSoon = () => { clearTimeout(_pt); _pt = setTimeout(persist, 400); };
 
 function navHTML(i, n) {
@@ -962,7 +1074,12 @@ function settingsPanel() {
 
 /* ---------- lesson runner ---------- */
 let R = null;
-function prepQ(q) { q = { ...q }; if (q.type === 'drag') q.bankOrder = shuffle(q.bank); return q; }
+function prepQ(q) {
+  q = { ...q };
+  if (q.type === 'drag') q.bankOrder = shuffle(q.bank);
+  if (q.type === 'choice' && q.shuffleOptions) q.options = shuffle(q.options);
+  return q;
+}
 function buildQueue(Ls) {
   if (Ls.items) return Ls.items.map(prepQ);
   const seen = new Set(), out = [];
@@ -1007,7 +1124,7 @@ function widget(q) {
 }
 function renderQ() {
   const q = R.queue[R.i]; R.sel = null; R.checked = false; R.fill = q.type === 'drag' ? q.blanks.map(() => null) : null;
-  app.innerHTML = topbar(R.i / R.queue.length * 100, navHTML(R.i, R.queue.length)) + `<div class="stage">
+  app.innerHTML = topbar(R.i / R.queue.length * 100, xpPill() + navHTML(R.i, R.queue.length)) + `<div class="stage">
     <div class="kicker">${q.kicker}${q.again ? ' · second try' : ''}</div>
     <div class="prompt">${q.prompt}</div>
     ${q.code ? codeBlock(q.code, { id: 'qc', q: q.qLine ?? -1 }) : ''}
@@ -1026,43 +1143,40 @@ function selectQ(el) {
   R.sel = el.dataset.id; $$('#ans [data-id]').forEach(x => x.classList.toggle('sel', x === el)); enableFoot(true); sfxTick();
 }
 const normText = (s, isNum) => { s = s.trim(); if (/^(["']).*\1$/.test(s) && s.length >= 2) s = s.slice(1, -1); return isNum ? s.replace(/\s/g, '') : s; };
+// Marks the answer on screen and says whether it's right. revealRight = false keeps the right option hidden (capstone cards).
+async function judgeQ(q, shown, revealRight = true) {
+  if (q.type === 'drag') return { ok: dragJudge(q), html: '' };
+  if (q.type === 'lines') { setFoot('idle', { title: 'Checking your code…' }); return linesJudge(q, shown); }
+  const given = q.type === 'text' ? normText(R.sel, q.isNum) : R.sel, ok = given === String(q.answer);
+  if (q.type === 'text') { const inp = $('#txt'); inp.disabled = true; inp.classList.add(ok ? 'right' : 'wrong'); }
+  else $$('#ans [data-id]').forEach(x => {
+    x.classList.add('locked'); x.classList.remove('sel');
+    if (x.dataset.id === String(q.answer) && (ok || revealRight)) x.classList.add('right'); else if (x.dataset.id === R.sel) x.classList.add('wrong');
+  });
+  return { ok, html: '' };
+}
 async function checkQ(shown = false) {
   if (R.checked) return;
   const q = R.queue[R.i], tok = animTok;
   if (!shown && R.sel == null && q.type !== 'drag' && q.type !== 'lines') return;
   R.checked = true;
-  let ok, extra = '';
-  if (q.type === 'drag') ok = dragJudge(q);
-  else if (q.type === 'lines') {
-    setFoot('idle', { title: 'Checking your code…' });
-    const r = await linesJudge(q, shown); if (tok !== animTok) return;
-    ok = r.ok; extra = r.html;
-  } else {
-    const given = q.type === 'text' ? normText(R.sel, q.isNum) : R.sel;
-    ok = given === String(q.answer);
-    if (q.type === 'text') { const inp = $('#txt'); inp.disabled = true; inp.classList.add(ok ? 'right' : 'wrong'); }
-    else $$('#ans [data-id]').forEach(x => {
-      x.classList.add('locked'); x.classList.remove('sel');
-      if (x.dataset.id === String(q.answer)) x.classList.add('right'); else if (x.dataset.id === R.sel) x.classList.add('wrong');
-    });
-  }
+  const { ok, html: extra } = await judgeQ(q, shown); if (tok !== animTok) return;
   const isLast = R.i >= R.queue.length - 1;
   if (shown) shownFoot(isLast, nextQ);
   else {
-    let retry = false;
-    if (ok) { if (!q.again) R.firstRight++; sfxGood(); }
+    let retry = false, gain = 0;
+    if (ok) { if (!q.again) R.firstRight++; gain = tutorOn() ? 0 : q.again ? XP.lessonRetry : XP.lessonFirst; if (gain) { addXP(gain); R.xpEarned = (R.xpEarned || 0) + gain; } sfxGood(); }
     else { sfxBad(); if (!q.again && !tutorOn()) { R.queue.splice(retryIndex(R.i, R.queue.length), 0, { ...q, again: true }); retry = true; } }
     const ansText = q.answerText ?? (q.type === 'text' && !q.isNum ? `<code>${esc(q.answer)}</code>` : esc(q.answer));
     const what = q.type === 'drag' || q.type === 'lines' ? 'Compare with the working code below.' : `The answer is ${ansText}.`;
-    setFoot(ok ? 'good' : 'bad', { title: ok ? 'Correct' : 'Not quite', text: ok ? '' : what + (retry ? ' You\'ll see this one again.' : ''),
+    setFoot(ok ? 'good' : 'bad', { title: ok ? 'Correct' : 'Not quite', text: ok ? (gain ? `+${gain} XP` : '') : what + (retry ? ' You\'ll see this one again.' : ''),
       btn: R.i >= R.queue.length - 1 ? 'Finish' : 'Continue', onClick: () => nextQ() });
   }
   if (q.reveal) q.reveal($('#rev'), ok, animTok);
   else $('#rev').innerHTML = solutionCard(q, extra);
 }
-function showQ() {
-  if (R.checked) return;
-  const q = R.queue[R.i];
+// Puts the right answer into the widget (used by "Show answer" and bought solutions).
+function fillAnswer(q) {
   if (q.type === 'text') { const inp = $('#txt'); inp.value = q.answer; R.sel = String(q.answer); }
   else if (q.type === 'drag') {
     const used = new Set();
@@ -1070,8 +1184,8 @@ function showQ() {
     paintDrag(q);
   } else if (q.type === 'lines') $$('.lineinp').forEach(inp => { inp.value = q.lines[+inp.dataset.k].answers[0]; });
   else R.sel = String(q.answer);
-  checkQ(true);
 }
+function showQ() { if (R.checked) return; fillAnswer(R.queue[R.i]); checkQ(true); }
 function nextQ() {
   animTok++; R.i++;
   if (R.i < R.queue.length) return renderQ();
@@ -1082,7 +1196,9 @@ function nextQ() {
   const next = LESSONS[LESSONS.indexOf(R.Ls) + 1];
   app.innerHTML = topbar(100) + `<div class="stage center"><div class="bigcheck">${ICON.checkBig}</div>
     <h2>Lesson complete</h2><p class="muted">${tutorOn() ? 'Tutor mode: questions were not repeated.' : 'Questions you missed came back once more.'}</p>
-    <div class="stats"><div class="stat"><b>${R.firstRight}/${firstTotal}</b><span>right first time</span></div><div class="stat"><b>${R.queue.length}</b><span>questions</span></div></div></div>`;
+    <div class="stats"><div class="stat"><b>${R.firstRight}/${firstTotal}</b><span>right first time</span></div><div class="stat"><b>${R.queue.length}</b><span>questions</span></div>
+      <div class="stat xpstat"><b>+${R.xpEarned || 0}</b><span>XP earned</span></div></div>
+    <p class="muted">${tutorOn() ? 'XP isn\'t earned in tutor mode.' : `You now have ${xpPill()} to spend on clues and hints in the capstone.`}</p></div>`;
   if (next) setFoot('idle', { btn: next.kind === 'capstone' ? 'Open the capstone' : 'Next lesson', onClick: () => openLesson(next.id), alt: 'Back to course', onAlt: course });
   else setFoot('idle', { btn: 'Back to course', onClick: course, alt: 'Practice again', onAlt: () => startLesson(id) });
 }
@@ -1097,7 +1213,7 @@ function solutionCard(q, extra = '') {
 function dragHTML(q) {
   const gap = k => `<span class="gap" data-gap="${k}">?</span>`;
   const lines = q.lines.map(l => l.split(/\[\[(\d+)\]\]/).map((seg, j) => j % 2 ? gap(+seg) : hl(seg)).join(''));
-  return `<div class="code">${lines.map((t, i) => `<div class="ln"><span class="g">${i + 1}</span><span class="tx">${t || ' '}</span></div>`).join('')}</div>
+  return `<div class="code">${lines.map((t, i) => `<div class="ln"><span class="g">${i + (q.start || 1)}</span><span class="tx">${t || ' '}</span></div>`).join('')}</div>
     <div class="bank" id="bank">${q.bankOrder.map((t, i) => `<span class="piece" data-piece="${i}">${esc(t)}</span>`).join('')}</div>
     <div class="hint">Drag a piece into a gap, or tap it to drop it into the next empty gap. Tap a filled gap to send the piece back.</div>`;
 }
@@ -1162,8 +1278,8 @@ function dragJudge(q) {
    tests: list of input lists. Any line that produces the same output as the expected one counts. */
 function linesHTML(q) {
   return `<div class="code">${q.lines.map((l, i) => typeof l === 'string'
-    ? `<div class="ln"><span class="g">${i + 1}</span><span class="tx">${hl(l) || ' '}</span></div>`
-    : `<div class="ln"><span class="g">${i + 1}</span><span class="tx">${' '.repeat(l.indent)}</span><input class="lineinp" data-k="${i}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(l.hint || 'type the missing line')}"></div>`).join('')}</div>
+    ? `<div class="ln"><span class="g">${i + (q.start || 1)}</span><span class="tx">${hl(l) || ' '}</span></div>`
+    : `<div class="ln"><span class="g">${i + (q.start || 1)}</span><span class="tx">${' '.repeat(l.indent)}</span><input class="lineinp" data-k="${i}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(l.hint || 'type the missing line')}"></div>`).join('')}</div>
     <div class="hint">Your line is run with real Python, so any version that works counts. <span class="pystat"></span></div>`;
 }
 function linesInit() {
@@ -1179,7 +1295,7 @@ async function linesJudge(q, shown) {
   const vals = {}, ref = {};
   inps.forEach(i => { vals[+i.dataset.k] = i.value.trim(); });
   q.lines.forEach((l, i) => { if (typeof l !== 'string') ref[i] = l.answers[0]; });
-  const prog = v => q.lines.map((l, i) => typeof l === 'string' ? l : ' '.repeat(l.indent) + v[i]).join('\n');
+  const prog = v => [...(q.prefix || []), ...q.lines.map((l, i) => typeof l === 'string' ? l : ' '.repeat(l.indent) + v[i])].join('\n');
   const lineOk = i => q.lines[+i.dataset.k].answers.some(a => normCode(a) === normCode(i.value));
   let ok = inps.every(lineOk), html = '';
   if (!ok && !shown && q.tests) {
@@ -1272,15 +1388,133 @@ async function runPy(code, inputs = [], ms = 5000, echo = true) {
   });
 }
 
-/* ---------- capstone: in-page editor + hidden checks ---------- */
-function openCapstone(id) {
-  const C = CAPSTONES.find(c => c.id === id);
+/* ---------- capstone ----------
+   1. projectIntro: the pitch and the plan
+   2. renderCard:   one card per piece of the program (choice / drag / typed line); clues, hints and answers cost XP
+   3. projectFinal: every piece assembled in order, ready to run and check
+   openEditor is the optional "write it from scratch" challenge. */
+const findCap = id => CAPSTONES.find(c => c.id === id);
+function projState(C) { save.proj = save.proj || {}; return (save.proj[C.id] = save.proj[C.id] || { at: 0, bought: {}, complete: false }); }
+function openCapstone(id) { projectIntro(id); }
+function projectIntro(id) {
+  const C = findCap(id), st = projState(C), n = C.cards.length;
+  const stepDone = s => C.cards.every((c, i) => c.step !== s || i < st.at);
+  leave(); screen = 'project';
+  app.innerHTML = topbar(st.at / n * 100, xpPill()) + `<div class="stage">
+    <div class="kicker">Capstone project</div><h2>${C.title}</h2>
+    <p class="brieflead">${C.pitch}</p>
+    <details class="ref"><summary>What the finished program does</summary><div class="brief">${C.brief}</div></details>
+    <div class="explain"><div class="hd">The plan</div>
+      <ol class="plan">${C.plan.map((p, i) => `<li class="${stepDone(i + 1) ? 'done' : ''}">${p}</li>`).join('')}</ol>
+      <p class="muted">You'll build it one piece at a time over ${n} short cards, then run the whole thing. Stuck on a card? Trade XP for a clue, a hint or the answer. Not knowing something isn't a crime.</p></div>
+    <p class="muted" style="font-size:14px;margin-top:18px">Want the full challenge instead? <button class="linkbtn" onclick="openEditor('${id}')">Write it from scratch in the editor</button></p>
+  </div>`;
+  const label = st.at === 0 ? 'Start building' : st.at >= n ? 'See the whole program' : `Continue with card ${st.at + 1}`;
+  setFoot('idle', { btn: label, onClick: () => st.at >= n ? projectFinal(id) : startCards(id),
+    alt: st.at > 0 ? 'Start over' : null, onAlt: () => { st.at = 0; persist(); startCards(id, 0); } });
+}
+function startCards(id, at) {
+  const C = findCap(id), st = projState(C);
+  leave(); screen = 'cards'; seedLesson(id);
+  R = { C, queue: C.cards.map(c => prepQ({ ...c, start: c.from + 1, shuffleOptions: true })), i: at ?? Math.min(st.at, C.cards.length - 1), tries: 0 };
+  NAV = { prev: () => goCard(R.i - 1), next: () => goCard(R.i + 1) };
+  if (C.cards.some(c => c.type === 'lines')) ensurePython().catch(() => {});
+  renderCard();
+}
+// tutor mode can jump anywhere; a student can revisit cards up to the one they're on
+function goCard(i) {
+  if (screen !== 'cards' || i < 0 || i >= R.queue.length || (!tutorOn() && i > projState(R.C).at)) return;
+  animTok++; R.i = i; R.tries = 0; renderCard();
+}
+function renderCard() {
+  const C = R.C, q = R.queue[R.i];
+  R.sel = null; R.checked = false; R.fill = q.type === 'drag' ? q.blanks.map(() => null) : null;
+  const sofar = C.solution.slice(0, q.from);
+  app.innerHTML = topbar(R.i / R.queue.length * 100, xpPill() + navHTML(R.i, R.queue.length)) + `<div class="stage">
+    <div class="kicker">Step ${q.step} of ${C.plan.length} · card ${R.i + 1} of ${R.queue.length}</div>
+    <div class="steptitle">${C.plan[q.step - 1]}</div>
+    <div class="prompt">${q.prompt}</div>
+    ${sofar.length ? `<details class="sofar"><summary>Your program so far · lines 1 to ${sofar.length}</summary>${codeBlock(sofar, { id: 'sf' })}</details>` : ''}
+    ${q.code ? codeBlock(q.code, { id: 'qc', q: q.qLine ?? -1, start: q.start }) : ''}
+    <div id="ans">${widget(q)}</div>
+    <div id="help">${helpHTML(q)}</div>
+    <div id="rev"></div></div>`;
+  setFoot('idle', { btn: 'Check', disabled: true, onClick: () => cardCheck() });
+  window.scrollTo(0, 0);
+  if (q.type === 'drag') dragInit(q);
+  if (q.type === 'lines') linesInit();
+}
+function helpHTML(q) {
+  const b = projState(R.C).bought[R.i] || {}, cost = k => tutorOn() || b[k] ? 'free' : `${XP.cost[k]} XP`;
+  const btn = (k, label) => `<button class="helpbtn" onclick="buyHelp('${k}')">${label}<span>${cost(k)}</span></button>`;
+  const btns = (b.clue ? '' : btn('clue', 'Clue')) + (b.hint ? '' : btn('hint', 'Hint')) + (R.checked ? '' : btn('solution', 'Show the answer'));
+  return (btns ? `<div class="helpbar"><span class="helplab">Stuck?</span>${btns}</div>` : '')
+    + (b.clue ? `<div class="helpnote"><b>Clue</b>${q.clue}</div>` : '') + (b.hint ? `<div class="helpnote"><b>Hint</b>${q.hint}</div>` : '') + '<div id="helpmsg"></div>';
+}
+function buyHelp(k) {
+  if (screen !== 'cards' || (k === 'solution' && R.checked)) return;
+  const st = projState(R.C), b = (st.bought[R.i] = st.bought[R.i] || {});
+  if (!b[k]) {
+    if (!spendXP(XP.cost[k])) {
+      $('#helpmsg').innerHTML = `<div class="helpnote">You need ${XP.cost[k] - save.xp} more XP for that. Earn some in the lessons, or ask your tutor for help.</div>`;
+      return;
+    }
+    b[k] = true; persist(); tone(660, .08, .03);
+  }
+  if (k === 'solution') { fillAnswer(R.queue[R.i]); cardCheck(true); }
+  else $('#help').innerHTML = helpHTML(R.queue[R.i]);
+}
+async function cardCheck(shown = false) {
+  if (R.checked) return;
+  const q = R.queue[R.i], tok = animTok;
+  if (!shown && R.sel == null && q.type !== 'drag' && q.type !== 'lines') return;
+  R.checked = true;
+  const { ok, html } = await judgeQ(q, shown, false); if (tok !== animTok) return;
+  const st = projState(R.C), last = R.i >= R.queue.length - 1;
+  if (ok || shown) {
+    let gain = 0;
+    if (!shown) { gain = tutorOn() ? 0 : R.tries ? XP.cardRetry : XP.cardFirst; if (gain) addXP(gain); sfxGood(); }
+    st.at = Math.max(st.at, R.i + 1); persist();
+    $('#help').innerHTML = '';
+    $('#rev').innerHTML = `<div class="explain"><div class="hd">${shown ? 'The answer' : 'Why it works'}</div>${html || ''}<p>${q.explain}</p></div>`;
+    setFoot(shown ? 'idle' : 'good', { title: shown ? 'Answer shown' : 'Correct', text: gain ? `+${gain} XP` : '',
+      btn: last ? 'See the whole program' : 'Next piece', onClick: () => nextCard() });
+  } else {
+    R.tries++; sfxBad();
+    const why = q.type === 'choice' ? (q.options.find(o => o.id === R.sel) || {}).why : '';
+    $('#rev').innerHTML = why || html ? `<div class="explain"><div class="hd">Why not</div>${why ? `<p>${why}</p>` : ''}${html || ''}</div>` : '';
+    setFoot('bad', { title: 'Not quite', text: why ? 'Read why, then try again.' : 'Have another go, or use a clue.', btn: 'Try again', onClick: () => { animTok++; renderCard(); } });
+  }
+}
+function nextCard() { animTok++; R.i++; R.tries = 0; if (R.i >= R.queue.length) return projectFinal(R.C.id); renderCard(); }
+function projectFinal(id) {
+  const C = findCap(id), code = C.solution.join('\n');
+  leave(); screen = 'final';
+  app.innerHTML = topbar(100, xpPill()) + `<div class="stage wide">
+    <div class="kicker">Capstone project · all ${C.cards.length} pieces built</div><h2>Your whole program</h2>
+    <p class="muted">Every piece you built, in order. Type some agent names into the input box, run it, then run the checks.</p>
+    ${codeBlock(C.solution, { id: 'fin' })}
+    <div class="stdinbox"><label for="stdin">Program input <span class="muted" style="font-weight:400">· one name per line, then <code>done</code></span></label>
+      <textarea id="stdin" rows="4" spellcheck="false">${esc(C.sampleInput.join('\n'))}</textarea></div>
+    <div class="edtools"><button class="btn-primary" id="runBtn">Run ▶</button><button class="btn-ghost" id="chkBtn">Run the checks</button><span class="pystat"></span></div>
+    <div class="output"><div class="hd">Output</div><pre class="bd" id="out"><span class="muted">Press Run to see what your program prints.</span></pre></div>
+    <div class="reqs">${C.tests.map((t, i) => `<div class="req" id="rq${i}"><span class="dot"></span>${t.name}</div>`).join('')}</div>
+    <div id="results"></div>
+  </div>`;
+  setFoot('idle', { btn: 'Back to course', onClick: course, alt: 'Review the cards', onAlt: () => startCards(id, 0) });
+  ensurePython().catch(() => {}); pyStatus();
+  $('#runBtn').onclick = () => capRun(code);
+  $('#chkBtn').onclick = () => capCheck(C, code);
+}
+function openEditor(id) {
+  const C = findCap(id);
   leave(); screen = 'capstone'; hideFoot();
   const code = save.code && save.code[id] != null ? save.code[id] : C.starter;
-  app.innerHTML = `<div class="topbar"><div class="in"><button class="iconbtn" onclick="course()" aria-label="Close">${ICON.close}</button>
-    <div class="captitle">Capstone · ${C.title}</div><span class="pystat"></span></div></div>
+  app.innerHTML = `<div class="topbar"><div class="in"><button class="iconbtn" onclick="projectIntro('${id}')" aria-label="Back">${ICON.close}</button>
+    <div class="captitle">Capstone challenge · ${C.title}</div><span class="pystat"></span>${xpPill()}</div></div>
   <div class="stage wide">
-    <div class="kicker">Capstone project</div><h2>${C.title}</h2>
+    <div class="kicker">Challenge mode</div><h2>${C.title}</h2>
+    <p class="muted" style="font-size:15px">Writing it all yourself. Prefer to build it step by step? <button class="linkbtn" onclick="projectIntro('${id}')">Go back to the guided build</button></p>
     <div class="brief">${C.brief}</div>
     <div class="reqs">${C.tests.map((t, i) => `<div class="req" id="rq${i}"><span class="dot"></span>${t.name}</div>`).join('')}</div>
     <div class="editor"><div class="gutter" id="gut"></div><div class="edwrap"><pre class="hlpre" id="hlpre" aria-hidden="true"></pre><textarea id="ed" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Code editor"></textarea></div></div>
@@ -1299,8 +1533,8 @@ function openCapstone(id) {
   </div>`;
   editorInit(code, v => { save.code = save.code || {}; save.code[id] = v; persistSoon(); });
   ensurePython().catch(() => {}); pyStatus();
-  $('#runBtn').onclick = () => capRun();
-  $('#chkBtn').onclick = () => capCheck(C);
+  $('#runBtn').onclick = () => capRun($('#ed').value);
+  $('#chkBtn').onclick = () => capCheck(C, $('#ed').value);
   let armed = false;
   $('#resetBtn').onclick = e => {
     if (!armed) { armed = true; e.target.textContent = 'Click again to erase your code'; setTimeout(() => { armed = false; if (e.target.isConnected) e.target.textContent = 'Start over'; }, 4000); return; }
@@ -1339,16 +1573,16 @@ function editorInit(initial, onChange) {
 }
 function markErrLine(n) { $$('#gut div').forEach((d, i) => d.classList.toggle('errl', i + 1 === n)); }
 const stdinLines = () => { const ls = $('#stdin').value.split('\n'); if (ls[ls.length - 1] === '') ls.pop(); return ls; };
-async function capRun() {
+async function capRun(code) {
   const out = $('#out'); out.innerHTML = '<span class="muted">Running…</span>'; markErrLine(0);
   try {
-    const r = await runPy($('#ed').value, stdinLines(), 5000, true);
+    const r = await runPy(code, stdinLines(), 5000, true);
     out.innerHTML = esc(r.out) + (r.error ? `<span class="err">${esc(r.error)}${r.line ? `  (line ${r.line})` : ''}</span>` : '') || '<span class="muted">(nothing printed)</span>';
     if (r.line) markErrLine(r.line);
   } catch (e) { out.innerHTML = '<span class="err">Python couldn\'t start. It needs an internet connection the first time.</span>'; }
 }
-async function capCheck(C) {
-  const code = $('#ed').value, rows = [];
+async function capCheck(C, code) {
+  const rows = [];
   $('#results').innerHTML = '<p class="muted">Checking…</p>';
   try {
     for (const t of C.tests) {
@@ -1358,15 +1592,16 @@ async function capCheck(C) {
     }
   } catch (e) { $('#results').innerHTML = '<p class="err">Python couldn\'t start. It needs an internet connection the first time.</p>'; return; }
   rows.forEach((x, i) => { $('#rq' + i).className = 'req ' + (x.pass ? 'pass' : 'fail'); });
-  const n = rows.filter(x => x.pass).length, all = n === rows.length;
+  const n = rows.filter(x => x.pass).length, all = n === rows.length, st = projState(C);
+  let bonus = '';
+  if (all) { save.done[C.id] = true; if (!st.complete) { st.complete = true; addXP(XP.project); bonus = ` +${XP.project} XP`; } persist(); sfxWin(); } else sfxBad();
   $('#results').innerHTML = `<div class="explain" style="margin-bottom:18px"><div class="hd">${all ? 'Every check passed' : `${n} of ${rows.length} checks passed`}</div>
     ${rows.map(x => `<details class="tres ${x.pass ? 'pass' : 'fail'}"${x.pass ? '' : ' open'}><summary>${x.pass ? '✓' : '✗'} ${x.t.name}</summary>
       ${x.pass ? '' : `<div class="lab">Input</div><pre>${esc(x.t.inputs.join('\n')) || '(none)'}</pre>
       ${x.miss.length ? `<div class="lab">Should print</div><pre>${esc(x.miss.join('\n'))}</pre>` : ''}
       ${x.bad.length ? `<div class="lab">Should not print</div><pre>${esc(x.bad.join('\n'))}</pre>` : ''}
       <div class="lab">Your program printed</div><pre>${esc(x.r.out) || '(nothing)'}${x.r.error ? `<span class="err">${esc(x.r.error)}</span>` : ''}</pre>`}</details>`).join('')}
-    ${all ? '<p><b>Capstone complete.</b> Nice work.</p>' : ''}</div>`;
-  if (all) { save.done[C.id] = true; persist(); sfxWin(); } else sfxBad();
+    ${all ? `<p><b>Capstone complete.</b>${bonus}</p>` : ''}</div>`;
 }
 /* ===================== END SHARED KIT ===================== */
 
@@ -1386,6 +1621,7 @@ function course() {
     <div class="eyebrow">Week 3 · Python</div>
     <h1>Loops &amp; Lists</h1>
     <p class="lede">Make the computer repeat itself, and keep many things in one variable. Five short lessons, then a capstone project.</p>
+    <p style="margin:-2px 0 22px">${xpPill()} <span class="muted" style="font-size:14px">Earn XP by answering. Spend it on clues and hints in the capstone.</span></p>
     ${settingsPanel()}
     <div class="section-title">Loops</div>${LESSONS.filter(l => l.unit === 'Loops').map(l => row(l, LESSONS.indexOf(l))).join('')}
     <div class="section-title">Lists</div>${LESSONS.filter(l => l.unit === 'Lists').map(l => row(l, LESSONS.indexOf(l))).join('')}
