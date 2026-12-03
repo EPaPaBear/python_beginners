@@ -429,6 +429,40 @@ details.sofar .code{margin:10px 0 4px}
 .lb.no{opacity:.4}
 .lb.found,.lane.dict .lb.found{border-color:var(--green);background:var(--green-soft);transform:translateY(-3px)}
 @media (max-width:560px){ .machinecard{gap:12px;padding:12px} .machinecard svg{width:104px} }
+/* ===================== return slides ===================== */
+.scene{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:end;border:1px solid var(--line);border-radius:16px;padding:18px 16px;background:linear-gradient(180deg,#f3f7ff,#fff);min-height:230px}
+.actor{text-align:center}
+.actor .who{font-weight:700;margin-top:4px}
+.actor .sub{font-size:13px;color:var(--muted)}
+.bubble{display:inline-block;background:#fff;border:2px solid var(--line2);border-radius:16px;padding:8px 14px;font-weight:650;margin-bottom:10px;transition:opacity .7s,transform .7s}
+.bubble.big{font-size:36px;font-weight:800;color:var(--blue-ink);border-color:var(--blue);padding:4px 18px}
+.bubble.fade{opacity:0;transform:translateY(-16px) scale(.9)}
+.hands{margin:12px auto 0;max-width:180px;min-height:52px;border:2px dashed var(--line2);border-radius:14px;display:grid;place-items:center;font-size:13px;color:var(--faint);background:#fff}
+.hands.full{border-style:solid;border-color:var(--green);background:var(--green-soft)}
+.note2{display:inline-block;background:#fff8d6;border:1px solid #e8d48a;border-radius:4px;padding:3px 14px;transform:rotate(-4deg);box-shadow:0 2px 5px rgba(0,0,0,.14);font:800 24px var(--mono);color:#7a4b00}
+.choicebtns{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
+.vend{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.vm{border:2px solid var(--line);border-radius:16px;padding:12px;background:#eef2f9;text-align:center}
+.vscreen{background:#0f2a1c;color:#3ddc84;font:700 16px var(--mono);border-radius:8px;min-height:42px;display:grid;place-items:center;margin-bottom:10px}
+.vtray{height:48px;border-radius:10px;background:#9aa6ba;box-shadow:inset 0 4px 8px rgba(0,0,0,.18);display:flex;gap:6px;justify-content:center;align-items:flex-end;padding-bottom:7px}
+.coin{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe199,#ffbe55);border:2.5px solid #d48a12;display:inline-block}
+.coin.drop{animation:coindrop .55s cubic-bezier(.5,0,.8,.4) both}
+@keyframes coindrop{from{transform:translateY(-48px);opacity:0}70%{transform:translateY(2px);opacity:1}85%{transform:translateY(-5px)}to{transform:none;opacity:1}}
+.pocket{margin-top:14px;display:flex;gap:10px;align-items:center;justify-content:center;font-weight:650}
+.pocketbox{min-width:130px;min-height:46px;border:2px dashed var(--line2);border-radius:12px;display:flex;gap:6px;align-items:center;justify-content:center;padding:6px 10px;background:#fff}
+.morph{border:1px solid var(--line);border-radius:16px;padding:16px 18px;background:#fff}
+.mlabel{margin-bottom:6px}
+.mline{font:600 22px var(--mono);padding:14px 16px;background:var(--soft);border-radius:12px;min-height:64px;display:flex;align-items:center;flex-wrap:wrap;white-space:pre}
+.mfocus{background:#ffe9bf;border-radius:8px;padding:0 5px;display:inline-block;transition:transform .35s,opacity .35s}
+.mfocus.out{transform:scale(.4);opacity:0}
+.mfocus.in{animation:pop .5s cubic-bezier(.2,1.6,.5,1) both;background:#cdeedb}
+.mfoot{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.mfoot .varbox{margin:0}
+@media (max-width:560px){ .scene,.vend{grid-template-columns:1fr} .mline{font-size:17px} }
+.twin{margin-top:14px;border:1px dashed var(--line2);border-radius:14px;padding:10px 12px 12px;background:#fff}
+.twinhd{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px}
+.twin .code{margin:0 0 10px;font-size:15px}
+.twin .varbox{margin:0}
 </style>
 </head>
 <body>
@@ -575,7 +609,7 @@ const GEAR = '<svg class="gear" viewBox="0 0 24 24" width="26" height="26" fill=
 function teachHTML(q) { return `<div class="teachbody">${q.body.map(p => `<p>${p}</p>`).join('')}</div><div id="tw" class="teachwidget"></div>`; }
 function mountTeach(q) {
   const el = $('#tw');
-  ({ stepper: mountStepper, callbtn: mountCallButton, machine: mountMachine, printret: mountPrintReturn, drawers: mountDrawers, dry: mountDry, race: mountRace })[q.mount](el, q);
+  ({ stepper: mountStepper, callbtn: mountCallButton, machine: mountMachine, printret: mountPrintReturn, drawers: mountDrawers, dry: mountDry, race: mountRace, friend: mountFriend, tray: mountTray, morph: mountMorph })[q.mount](el, q);
   tryMe(el);
 }
 
@@ -774,7 +808,7 @@ function streakToast(n) {
 }
 // a soft pulse on the control to press first, until the pupil touches the widget
 function tryMe(el) {
-  const btn = ['#stNext', '#cbBtn', '#mGo', '#prRunp', '#loopGo', '#raceGo', '.drysel .mchip', '.mchip'].map(s => el.querySelector(s)).find(Boolean);
+  const btn = ['#frPrint', '#vba', '#mNext', '#stNext', '#cbBtn', '#mGo', '#prRunp', '#loopGo', '#raceGo', '.drysel .mchip', '.mchip'].map(s => el.querySelector(s)).find(Boolean);
   if (!btn) return; btn.classList.add('tryme');
   el.addEventListener('click', () => btn.classList.remove('tryme'), { once: true });
 }
@@ -888,6 +922,134 @@ function machineCard() {
     ${on('cap4') ? '<button class="btn-ghost sm" style="margin-top:12px" onclick="dispense()">Dispense a snack</button>' : '<p class="muted small" style="margin:10px 0 0">Every lesson you finish lights up a part.</p>'}</div></div>`;
 }
 function dispense() { const s = $('#dropSnack'); if (!s) return; replay(s, 'go'); tone(200, .2, .05, 'triangle'); setTimeout(() => tone(140, .25, .06, 'triangle'), 800); }
+
+/* =====================================================================
+   RETURN, IN KID TERMS: three picture-first slides that open Lesson 3
+   1. Shout it, or hand it over?   2. The machine's change   3. The call turns into the answer
+   ===================================================================== */
+// the "code twin" under each story: the same event in Python, lit up in step with the picture
+const twinHTML = (p, v) => `<div class="twin"><div class="twinhd">The same thing in Python</div><div id="${p}Code"><div class="muted small" style="padding:10px 0">Press a button above and watch this light up too.</div></div>
+  <div class="varbox" id="${p}Var"><span class="vk">${v}</span><span class="vv" id="${p}Val">?</span></div></div>`;
+function twinCode(p, lines) { $(`#${p}Code`).innerHTML = codeBlock(lines, { id: p + 'c' }); const b = $(`#${p}Var`); b.classList.remove('none'); $(`#${p}Val`).textContent = '?'; }
+function twinValue(p, v) { const b = $(`#${p}Var`); $(`#${p}Val`).textContent = v; b.classList.toggle('none', v === 'None'); replay(b, 'pop'); }
+const FACE = fill => `<svg viewBox="0 0 60 60" width="62" height="62" aria-hidden="true"><circle cx="30" cy="30" r="28" fill="${fill}"/><circle cx="21" cy="25" r="3.6" fill="#16181d"/><circle cx="39" cy="25" r="3.6" fill="#16181d"/><path d="M19 37q11 9 22 0" stroke="#16181d" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+
+/* ---- 1. a friend who shouts the answer vs a friend who hands you a note ---- */
+function mountFriend(el) {
+  const done = {};
+  el.innerHTML = `<div class="scene">
+      <div class="actor"><div class="bubble">What's 5 take away 3?</div>${FACE('#ffd36b')}<div class="who">You</div>
+        <div class="hands" id="frHands">your hands are empty</div></div>
+      <div class="actor"><div class="bubble muted" id="frBub">Hmm…</div>${FACE('#9fc2ff')}<div class="who">Your friend</div><div class="sub">(the function)</div></div>
+    </div>
+    <div class="choicebtns"><button class="btn-ghost sm" id="frPrint">Friend uses print</button><button class="btn-primary sm" id="frRet">Friend uses return</button></div>
+    ${twinHTML('fr', 'answer')}
+    <div class="stepnote" id="frNote">Try both. Watch your hands, and watch the code underneath: it's the same story in Python.</div>`;
+  const reset = () => {
+    const h = $('#frHands'); h.className = 'hands'; h.textContent = 'your hands are empty'; const b = $('#frBub'); b.className = 'bubble muted'; b.textContent = 'Hmm…';
+    $('#frNote').className = 'stepnote'; $('#frNote').textContent = 'Watch your hands…';
+  };
+  const code = k => twinCode('fr', ['def friend():', k === 'p' ? '    print(5 - 3)' : '    return 5 - 3', '', 'answer = friend()']);
+  $('#frPrint').onclick = async () => {
+    reset(); code('p'); const tok = animTok, b = $('#frBub');
+    replay($('#frc3'), 'glow'); await sleep(350); if (tok !== animTok) return;
+    replay($('#frc1'), 'glow'); b.className = 'bubble big pop'; b.textContent = '2!'; tone(660, .18, .05);
+    await sleep(1300); if (tok !== animTok) return;
+    b.classList.add('fade'); await sleep(700); if (tok !== animTok) return;
+    replay($('#frHands'), 'shake'); sfxBad(); twinValue('fr', 'None');
+    $('#frNote').innerHTML = 'Your friend <b>shouted</b> it. Everyone heard “2”… and then it was gone. Nothing landed in your hands, so you can\'t use it later. That\'s <b>print</b>.';
+    $('#frNote').className = 'stepnote'; done.p = true; if (done.r) teachDone();
+  };
+  $('#frRet').onclick = async () => {
+    reset(); code('r'); const tok = animTok, b = $('#frBub');
+    replay($('#frc3'), 'glow'); await sleep(350); if (tok !== animTok) return;
+    replay($('#frc1'), 'glow'); b.className = 'bubble pop'; b.innerHTML = 'Here you go:'; await sleep(450); if (tok !== animTok) return;
+    await Promise.all([flyTo(b, $('#frHands'), '2'), flyTo($('#frc1'), $('#frVar'), '2')]); if (tok !== animTok) return;
+    const h = $('#frHands'); h.className = 'hands full pop'; h.innerHTML = '<span class="note2">2</span>'; sfxGood(); twinValue('fr', '2');
+    $('#frNote').innerHTML = 'Your friend <b>handed it to you</b>. Now the answer is in your hands: you can keep it, add to it, or use it for something else. That\'s <b>return</b>.';
+    $('#frNote').className = 'stepnote ret'; done.r = true; if (done.p) teachDone();
+  };
+}
+
+/* ---- 2. a machine that shows the change vs a machine that gives the change ---- */
+function mountTray(el) {
+  const done = {};
+  const vm = (k, title) => `<div class="vm"><div class="prhd">${title}</div><div class="vscreen" id="vs${k}"> </div><div class="vtray" id="vt${k}"></div>
+    <button class="btn-${k === 'a' ? 'ghost' : 'primary'} sm" id="vb${k}" style="margin-top:10px">Buy a cola with 5 coins</button></div>`;
+  el.innerHTML = `<div class="vend">${vm('a', 'Machine A')}${vm('b', 'Machine B')}</div>
+    <div class="pocket">Your pocket: <div class="pocketbox" id="pocket"><span class="muted small">empty</span></div></div>
+    ${twinHTML('vm', 'pocket')}
+    <div class="stepnote" id="vNote">Cola costs 3. Try both machines and see what ends up in your pocket, and in <code>pocket</code> in the code.</div>`;
+  const clear = () => {
+    ['a', 'b'].forEach(k => { $('#vs' + k).textContent = ' '; $('#vt' + k).innerHTML = ''; }); $('#pocket').innerHTML = '<span class="muted small">empty</span>';
+    $('#vNote').className = 'stepnote'; $('#vNote').textContent = 'Watch the screen, the tray and your pocket…';
+  };
+  const code = k => twinCode('vm', [`def machine_${k}(paid, price):`, k === 'a' ? '    print("Change:", paid - price)' : '    return paid - price', '', `pocket = machine_${k}(5, 3)`]);
+  $('#vba').onclick = async () => {
+    clear(); code('a'); const tok = animTok;
+    replay($('#vmc3'), 'glow'); tone(300, .15, .04, 'triangle'); await sleep(400); if (tok !== animTok) return;
+    replay($('#vmc1'), 'glow'); $('#vsa').innerHTML = '<span class="pop">Change: 2</span>'; tone(700, .08, .03); await sleep(1100); if (tok !== animTok) return;
+    replay($('#vta'), 'shake'); replay($('#pocket'), 'shake'); sfxBad(); twinValue('vm', 'None');
+    $('#vNote').innerHTML = 'Machine A only <b>showed</b> the change on its screen. The tray is empty. You can read it, but you can\'t spend it. That\'s <b>print</b>.';
+    $('#vNote').className = 'stepnote'; done.a = true; if (done.b) teachDone();
+  };
+  $('#vbb').onclick = async () => {
+    clear(); code('b'); const tok = animTok, tray = $('#vtb');
+    replay($('#vmc3'), 'glow'); tone(300, .15, .04, 'triangle'); await sleep(400); if (tok !== animTok) return;
+    replay($('#vmc1'), 'glow');
+    for (let i = 0; i < 2; i++) { tray.insertAdjacentHTML('beforeend', '<span class="coin drop"></span>'); tone(1200 - i * 150, .06, .04); await sleep(320); if (tok !== animTok) return; }
+    await sleep(350);
+    await Promise.all([flyTo(tray, $('#pocket'), '2 coins'), flyTo($('#vmc1'), $('#vmVar'), '2')]); if (tok !== animTok) return;
+    tray.innerHTML = ''; $('#pocket').innerHTML = '<span class="coin pop"></span><span class="coin pop"></span>'; sfxGood(); twinValue('vm', '2');
+    $('#vNote').innerHTML = 'Machine B <b>gave you</b> the change. Two real coins in your pocket, ready to spend on something else. That\'s <b>return</b>.';
+    $('#vNote').className = 'stepnote ret'; done.b = true; if (done.a) teachDone();
+  };
+}
+
+/* ---- 3. the call turns into the answer ---- */
+// each step is [before, focus, after]; the focus part is what changes next
+const MORPHS = [
+  { steps: [['change = ', 'change_due(5, 3)', ''], ['change = ', '2', '']],
+    notes: ['Python spots a function call, so it runs <code>change_due</code> with paid = 5 and price = 3.',
+      '<code>change_due(5, 3)</code> handed back 2, so <b>the whole call turns into 2</b>. The line is now just <code>change = 2</code>.'],
+    end: 'var' },
+  { steps: [['print(', 'change_due(10, 4)', ' + 1)'], ['print(', '6', ' + 1)'], ['print(', '6 + 1', ')'], ['print(', '7', ')']],
+    notes: ['A call can sit inside a bigger line. The call goes first.', '<code>change_due(10, 4)</code> handed back 6, so the call turns into 6.',
+      'Now it\'s an ordinary sum.', '6 + 1 is 7, and <code>print</code> shows it.'],
+    end: 'out' },
+];
+function mountMorph(el) {
+  let ex = 0, st = 0, busy = false;
+  el.innerHTML = `<div class="morph"><div class="mlabel muted small" id="mLab"></div><div class="mline" id="mLine"></div>
+      <div class="mfoot"><button class="btn-primary sm" id="mNext">Next step ▶</button>
+        <div class="varbox" id="mVar" style="display:none"><span class="vk">change</span><span class="vv" id="mVarV">?</span></div>
+        <div class="output" id="mOutWrap" style="display:none;margin:0;min-width:120px"><div class="hd">Screen</div><div class="bd" id="mOut"></div></div></div></div>
+    <div class="stepnote" id="mNote"></div>`;
+  const line = (cls = '') => { const [a, f, b] = MORPHS[ex].steps[st]; return `${hl(a)}<span class="mfocus ${cls}">${hl(f)}</span>${hl(b)}`; };
+  const paint = (cls = '') => {
+    $('#mLab').textContent = `Example ${ex + 1} of ${MORPHS.length}`;
+    $('#mLine').innerHTML = line(cls); $('#mNote').innerHTML = MORPHS[ex].notes[st];
+    $('#mVar').style.display = MORPHS[ex].end === 'var' ? '' : 'none'; $('#mOutWrap').style.display = MORPHS[ex].end === 'out' ? '' : 'none';
+  };
+  $('#mNext').onclick = async () => {
+    if (busy) return; busy = true; const tok = animTok, M = MORPHS[ex];
+    if (st < M.steps.length - 1) {
+      $('#mLine .mfocus').classList.add('out'); tone(420, .1, .03); await sleep(380); if (tok !== animTok) return;
+      st++; paint('in'); tone(880, .08, .04);
+      if (st === M.steps.length - 1) {
+        await sleep(450); if (tok !== animTok) return;
+        if (M.end === 'var') { $('#mVarV').textContent = '2'; replay($('#mVar'), 'pop'); }
+        else { $('#mOut').innerHTML = '<div class="pop">7</div>'; }
+        sfxGood();
+        if (ex < MORPHS.length - 1) $('#mNext').textContent = 'Next example ▶';
+        else { $('#mNext').textContent = 'Watch again'; teachDone(); }
+      }
+    } else if (ex < MORPHS.length - 1) { ex++; st = 0; $('#mNext').textContent = 'Next step ▶'; paint(); }
+    else { ex = 0; st = 0; $('#mNext').textContent = 'Next step ▶'; $('#mVarV').textContent = '?'; $('#mOut').innerHTML = ''; paint(); }
+    busy = false;
+  };
+  paint();
+}
 
 /* =====================================================================
    WEEK 4 HELPERS
@@ -1041,6 +1203,15 @@ const DECK = {
       options: textOpts(['gum costs 2', '2 costs gum']).concat([ERROR_OPT]), answer: '2 costs gum', reveal: expl('Arguments go in order. The first one, 2, lands in <code>snack</code>.') },
   ],
   fn3: [
+    { type: 'teach', gate: true, prompt: 'Shout it, or hand it over?', mount: 'friend',
+      body: ['You ask a friend a question. There are two ways they can give you the answer.', 'A function is like that friend. Try both, and keep an eye on your hands.'] },
+    { type: 'teach', gate: true, prompt: "The machine's change", mount: 'tray',
+      body: ["Here's the same idea at the Snack Machine. You pay 5 coins for a cola that costs 3, so you're owed 2 coins back.", 'One machine only <b>shows</b> your change. The other one <b>gives</b> it to you. Which would you rather use?'] },
+    { type: 'teach', gate: true, prompt: 'The call turns into the answer', mount: 'morph',
+      body: ["Here's the big secret. When a function <b>returns</b> a value, the whole call gets swapped for that value, as if you'd typed the answer there yourself.", 'Press Next step and watch the call turn into its answer.'] },
+    { kicker: 'Quick check', type: 'choice', grid: 'row4', center: true, code: ['def change_due(paid, price):', '    return paid - price', '', 'total = change_due(8, 5) + 10'],
+      prompt: 'What is <code>total</code>? Turn the call into its answer first.', options: [3, 13, 18, 23].map(n => ({ id: String(n), html: `<span class="mono">${n}</span>` })), answer: '13',
+      reveal: expl('<code>change_due(8, 5)</code> returns 3, so the line becomes <code>total = 3 + 10</code>, which is 13.') },
     { type: 'teach', gate: true, prompt: 'Two ways to finish a function', mount: 'printret',
       body: ['<code>print</code> shows something on the screen for a person to read. <code>return</code> hands a value back to your program, so you can keep it in a variable and use it.', 'Run both and watch where the 5 goes.'] },
     { type: 'teach', gate: true, prompt: 'Getting an answer back', mount: 'machine',
@@ -1181,7 +1352,7 @@ const LESSONS = [
   { id: 'fn2', unit: 'Functions', title: 'Giving It Inputs', desc: 'Parameters, arguments, and why the order matters.', icon: ICON.fnin, gen: genL2, plan: ['call', 'call', 'var', 'swap', 'missing', 'shadow'],
     deck: DECK.fn2, build: BUILD.fn2, intro: { paras: ['A function gets much more useful when you can hand it information to work with.', 'By the end, the Snack Machine can show any snack and its price.'] } },
   { id: 'fn3', unit: 'Functions', title: 'Getting Answers Back', desc: 'return vs print, and how return ends a function.', icon: ICON.ret, gen: genL3, plan: ['add', 'none', 'none', 'after', 'nest', 'bool', 'change'],
-    deck: DECK.fn3, build: BUILD.fn3, intro: { paras: ['Showing something and handing it back are two different things. This lesson is all about the difference.', 'By the end, the Snack Machine can work out change.'] } },
+    deck: DECK.fn3, build: BUILD.fn3, intro: { paras: ["This is the trickiest idea of the week, so we'll take it slowly, starting with things you already know: asking a friend, and getting change from a machine.", 'By the end, the Snack Machine can work out your change and hand it back.'] } },
   { id: 'd1', unit: 'Dictionaries', title: 'Dictionaries', desc: 'Look things up by their key, instantly.', icon: ICON.dict, gen: genL4, plan: ['get', 'var', 'math', 'len', 'missing', 'case', 'quoted'],
     deck: DECK.d1, build: BUILD.d1, intro: { paras: ['Lists number things 0, 1, 2. Dictionaries let you label them with words instead, like a price list.', 'By the end, the Snack Machine knows what everything costs.'] } },
   { id: 'd2', unit: 'Dictionaries', title: 'Changing Dictionaries', desc: 'Add, change, check with in, and loop over keys.', icon: ICON.dict2, gen: genL5, plan: ['add', 'update', 'updatelen', 'in', 'in', 'loopfirst', 'decrement'],
